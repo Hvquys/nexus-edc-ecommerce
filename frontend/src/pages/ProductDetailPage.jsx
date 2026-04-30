@@ -1,19 +1,42 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { products } from '../data';
 import { useCartStore } from '../store/cartStore';
 
 function ProductDetailPage() {
-    // useParams() là ma thuật để lấy cái ID trên URL (đường dẫn) xuống
     const { id } = useParams();
 
-    // Hàm .find() đi tìm sản phẩm có _id khớp với id trên URL
-    const product = products.find((p) => p._id === id);
+    // State để hứng chi tiết 1 sản phẩm
+    const [product, setProduct] = useState({});
+    // State quản lý việc có tìm thấy sản phẩm hay không
+    const [productExists, setProductExists] = useState(true);
+
+    // Gọi API lấy thông tin của ĐÚNG sản phẩm có cái id đó
+    useEffect(() => {
+        const fetchProduct = async () => {
+            try {
+                const response = await fetch(`http://localhost:5000/api/products/${id}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    setProduct(data);
+                } else {
+                    setProductExists(false); // Lỗi 404
+                }
+            } catch (error) {
+                console.error('Lỗi:', error);
+                setProductExists(false);
+            }
+        };
+
+        fetchProduct();
+    }, [id]); // Hàm này sẽ chạy lại nếu cái id trên URL thay đổi
 
     const addToCart = useCartStore((state) => state.addToCart);
     const totalItems = useCartStore((state) => state.getTotalItems());
 
-    // Nếu nhập bừa 1 cái ID không có thật, báo lỗi ngay
-    if (!product) {
+    // Tránh lỗi chưa load xong data đã in giao diện (Vì hàm fetch chạy tốn thời gian)
+    if (!product.name) return <div className="text-center py-20 text-xl font-bold">Đang tải dữ liệu...</div>;
+
+    if (!productExists) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center bg-nx-bg">
                 <h2 className="text-2xl font-bold text-nx-text mb-4">Không tìm thấy sản phẩm!</h2>

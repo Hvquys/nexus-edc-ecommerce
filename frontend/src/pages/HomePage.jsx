@@ -1,11 +1,29 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom'; // Import Link để chuyển trang
-import { products } from '../data';
-import {useCartStore} from "../store/cartStore.js"; // Sửa lại đường dẫn vì đang ở trong thư mục pages
-
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {useCartStore} from "../store/cartStore.js";
 
 function HomePage() {
     const [searchTerm, setSearchTerm] = useState('');
+
+    // Tạo State để hứng dữ liệu sản phẩm từ Backend
+    const [products, setProducts] = useState([]);
+
+    // Dùng useEffect để tự động gọi API ngay khi trang vừa mở lên
+    useEffect(() => {
+        const fetchProducts = async () => {
+            try {
+                // Gọi điện sang cổng 5000 của Backend
+                const response = await fetch('http://localhost:5000/api/products');
+                const data = await response.json();
+                // Hứng dữ liệu và lưu vào state
+                setProducts(data);
+            } catch (error) {
+                console.error('Lỗi khi lấy dữ liệu:', error);
+            }
+        };
+
+        fetchProducts();
+    }, []);
 
     const totalItems = useCartStore((state) => state.getTotalItems());
 
