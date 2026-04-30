@@ -1,5 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { products } from '../data';
+import { useCartStore } from '../store/cartStore';
 
 function ProductDetailPage() {
     // useParams() là ma thuật để lấy cái ID trên URL (đường dẫn) xuống
@@ -7,6 +8,9 @@ function ProductDetailPage() {
 
     // Hàm .find() đi tìm sản phẩm có _id khớp với id trên URL
     const product = products.find((p) => p._id === id);
+
+    const addToCart = useCartStore((state) => state.addToCart);
+    const totalItems = useCartStore((state) => state.getTotalItems());
 
     // Nếu nhập bừa 1 cái ID không có thật, báo lỗi ngay
     if (!product) {
@@ -24,12 +28,14 @@ function ProductDetailPage() {
             <header className="bg-nx-surface shadow-sm py-4">
                 <div className="max-w-6xl mx-auto px-4 flex justify-between items-center">
                     <Link to="/" className="text-2xl font-bold text-nx-primary tracking-wider">NEXUS EDC</Link>
-                    <button className="font-medium text-nx-text hover:text-nx-primary">Giỏ hàng (0)</button>
+                    <Link to="/cart" className="font-medium text-nx-text hover:text-nx-primary">
+                        Giỏ hàng ({totalItems})
+                    </Link>
                 </div>
             </header>
 
             {/* CHI TIẾT SẢN PHẨM */}
-            <main className="flex-grow max-w-6xl mx-auto px-4 py-12 w-full">
+            <main className="grow max-w-6xl mx-auto px-4 py-12 w-full">
                 {/* Nút quay lại */}
                 <Link to="/" className="inline-block mb-6 text-nx-gray hover:text-nx-primary font-medium transition">
                     &larr; Quay lại cửa hàng
@@ -67,6 +73,7 @@ function ProductDetailPage() {
                             </p>
 
                             <button
+                                onClick={() => addToCart(product)} /* THÊM DÒNG NÀY */
                                 disabled={product.countInStock === 0}
                                 className={`w-full py-4 rounded-xl font-bold text-lg transition active:scale-95 ${
                                     product.countInStock > 0

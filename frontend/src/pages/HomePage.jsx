@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom'; // Import Link để chuyển trang
-import { products } from '../data'; // Sửa lại đường dẫn vì đang ở trong thư mục pages
+import { products } from '../data';
+import {useCartStore} from "../store/cartStore.js"; // Sửa lại đường dẫn vì đang ở trong thư mục pages
+
 
 function HomePage() {
     const [searchTerm, setSearchTerm] = useState('');
+
+    const totalItems = useCartStore((state) => state.getTotalItems());
 
     const filteredProducts = products.filter((product) =>
         product.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -24,12 +28,14 @@ function HomePage() {
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <button className="font-medium text-nx-text hover:text-nx-primary">Giỏ hàng (0)</button>
+                    <Link to="/cart" className="font-medium text-nx-text hover:text-nx-primary">
+                        Giỏ hàng ({totalItems})
+                    </Link>
                 </div>
             </header>
 
             {/* BODY */}
-            <main className="flex-grow max-w-6xl mx-auto px-4 py-8 w-full">
+            <main className="grow max-w-6xl mx-auto px-4 py-8 w-full">
                 <div className="flex justify-between items-end mb-6 border-b pb-2">
                     <h2 className="text-xl font-semibold text-nx-text">
                         {searchTerm ? `Kết quả tìm kiếm cho: "${searchTerm}"` : 'Tất cả sản phẩm'}
@@ -50,7 +56,7 @@ function HomePage() {
                                 <Link to={`/product/${product._id}`}>
                                     <img src={product.image} alt={product.name} className="w-full h-64 object-cover hover:opacity-90 transition"/>
                                 </Link>
-                                <div className="p-5 flex flex-col flex-grow">
+                                <div className="p-5 flex flex-col grow">
                                     <p className="text-sm text-nx-gray mb-1 uppercase tracking-wider font-semibold">{product.category}</p>
                                     <Link to={`/product/${product._id}`}>
                                         <h3 className="text-lg font-bold text-nx-text mb-2 line-clamp-1 hover:text-nx-primary transition">{product.name}</h3>
