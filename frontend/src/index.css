@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-nx-bg: #F9FAFB;
+  --color-nx-surface: #FFFFFF;
+  --color-nx-primary: #10B981;
+  --color-nx-primary-hover: #059669;
+  --color-nx-text: #111827;
+  --color-nx-gray: #6B7280;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-nx-bg);
+    color: var(--color-nx-text);
+  }
+}
