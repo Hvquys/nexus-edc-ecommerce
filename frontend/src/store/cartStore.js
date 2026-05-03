@@ -5,6 +5,8 @@ export const useCartStore = create()(
     persist(
         (set, get) => ({
             cartItems: [],
+            shippingAddress: {},
+            paymentMethod: 'COD',
 
             addToCart: (product) => {
                 const cart = get().cartItems;
@@ -40,6 +42,21 @@ export const useCartStore = create()(
             getTotalItems: () => {
                 const cart = get().cartItems;
                 return cart.reduce((total, item) => total + item.qty, 0);
+            },
+
+            // 2. TÍNH NĂNG MỚI: Hàm lưu địa chỉ giao hàng
+            saveShippingAddress: (address) => {
+                set({ shippingAddress: address });
+            },
+
+            // 2. TÍNH NĂNG MỚI: Hàm lưu phương thức thanh toán
+            savePaymentMethod: (method) => {
+                set({ paymentMethod: method });
+            },
+
+            // TÍNH NĂNG MỚI: Xóa sạch giỏ hàng sau khi thanh toán xong
+            clearCartItems: () => {
+                set({ cartItems: [] });
             }
         }),
         {

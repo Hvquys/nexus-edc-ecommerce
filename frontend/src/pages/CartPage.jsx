@@ -1,7 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useCartStore } from '../store/cartStore';
+import { useNavigate } from 'react-router-dom';
+import { useUserStore } from '../store/userStore';
 
 function CartPage() {
+
+    const userInfo = useUserStore((state) => state.userInfo);
+    const navigate = useNavigate();
+
+// Hàm xử lý khi bấm nút Thanh toán
+    const checkoutHandler = () => {
+        if (userInfo) {
+            navigate('/shipping'); // Đã đăng nhập -> Cho vào nhập địa chỉ
+        } else {
+            navigate('/login'); // Chưa đăng nhập -> Đuổi ra trang Đăng nhập
+        }
+    };
+
     // Lấy dữ liệu và các hàm từ "bộ não" Zustand
     const cartItems = useCartStore((state) => state.cartItems);
     const removeFromCart = useCartStore((state) => state.removeFromCart);
@@ -93,7 +108,10 @@ function CartPage() {
                                     <span className="font-bold text-2xl text-nx-primary">{totalPrice.toLocaleString('vi-VN')}đ</span>
                                 </div>
 
-                                <button className="w-full bg-nx-text text-white py-4 rounded-xl font-bold text-lg hover:bg-black transition active:scale-95">
+                                <button
+                                    onClick={checkoutHandler}
+                                    className="w-full bg-nx-text text-white py-4 rounded-xl font-bold text-lg hover:bg-black transition active:scale-95"
+                                >
                                     TIẾN HÀNH THANH TOÁN
                                 </button>
                             </div>
