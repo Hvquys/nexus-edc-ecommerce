@@ -1,32 +1,39 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/userModel.js';
 
-// 1. KHIÊN 1: Kiểm tra xem đã đăng nhập chưa (Giống hệt hàm protect cũ)
+// Bảo vệ Route, chặn người lạ
 export const protect = async (req, res, next) => {
-    let token = req.headers.authorization;
+    let token;
 
-    if (token && token.startsWith('Bearer ')) {
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
         try {
-            token = token.split(' ')[1];
+            token = req.headers.authorization.split(' ')[1];
             const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
 
-            // Tìm user trong DB (nhưng không lấy mật khẩu) và gắn vào req
             req.user = await User.findById(decoded.id).select('-password');
+            if (!req.user) {
+                res.status(401);
+                throw new Error('Người dùng không tồn tại');
+            }
             next();
         } catch (error) {
-            console.error("Token này bị lỗi rồi:", error.message);
-            res.status(401).json({ message: 'Token không hợp lệ' });
+            res.status(401);
+            throw new Error('Không có quyền truy cập, token hết hạn hoặc không hợp lệ');
         }
-    } else {
-        res.status(401).json({ message: 'Không có quyền truy cập' });
+    }
+
+    if (!token) {
+        res.status(401);
+        throw new Error('Không có quyền truy cập, không tìm thấy token');
     }
 };
 
-// 2. KHIÊN 2 (MỚI): Kiểm tra xem có phải Admin không
+// Middleware kiểm tra quyền Admin
 export const admin = (req, res, next) => {
-    if (req.user && req.user.isAdmin) {
-        next(); // Nếu là Admin thì cho đi tiếp
+    if (req.user && ['ADMIN', 'SUPER_ADMIN'].includes(req.user.role)) {
+        next();
     } else {
-        res.status(403).json({ message: 'Từ chối truy cập! Chỉ dành cho Quản trị viên.' });
+        res.status(403); // 403 Forbidden
+        throw new Error('Không có quyền truy cập. Yêu cầu quyền Quản trị viên!');
     }
 };

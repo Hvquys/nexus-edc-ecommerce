@@ -8,21 +8,37 @@ const orderSchema = new mongoose.Schema({
             qty: { type: Number, required: true },
             image: { type: String, required: true },
             price: { type: Number, required: true },
-            product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true }
+            product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
         }
     ],
     shippingAddress: {
-        address: { type: String, required: true },
-        city: { type: String, required: true },
-        phone: { type: String, required: true }
+        receiverName: { type: String, required: true },
+        phone: { type: String, required: true },
+        province: { type: String, required: true },
+        district: { type: String, required: true },
+        ward: { type: String, required: true },
+        detail: { type: String, required: true }
     },
-    paymentMethod: { type: String, required: true },
+    paymentMethod: { type: String, required: true }, // 'COD' hoặc 'VietQR'
+
+    paymentResult: {
+        id: { type: String },
+        status: { type: String },
+        update_time: { type: String },
+    },
+
     itemsPrice: { type: Number, required: true, default: 0.0 },
     shippingPrice: { type: Number, required: true, default: 0.0 },
     totalPrice: { type: Number, required: true, default: 0.0 },
+
+    status: {
+        type: String,
+        enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        default: 'Pending'
+    },
     isPaid: { type: Boolean, required: true, default: false },
-    isDelivered: { type: Boolean, required: true, default: false },
+    paidAt: { type: Date },
+    deliveredAt: { type: Date },
 }, { timestamps: true });
 
-const Order = mongoose.model('Order', orderSchema);
-export default Order;
+export default mongoose.model('Order', orderSchema);

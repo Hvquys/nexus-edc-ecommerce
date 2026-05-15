@@ -1,66 +1,110 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import api from '../utils/api';
+import { useAuthStore } from './authStore';
+import toast from 'react-hot-toast';
 
-export const useCartStore = create()(
+export const useCartStore = create(
     persist(
         (set, get) => ({
             cartItems: [],
-            shippingAddress: {},
-            paymentMethod: 'COD',
 
-            addToCart: (product) => {
-                const cart = get().cartItems;
-                const existingItem = cart.find(item => item._id === product._id);
+            // --- HÀM BÍ MẬT: Đồng bộ ngầm lên DB (Chỉ gửi _id và qty cho nhẹ) ---
+            _syncToDb: async () => {
+                const { accessToken } = useAuthStore.getState();
+                if (!accessToken) return;
 
-                if (existingItem) {
-                    set({
-                        cartItems: cart.map(item =>
-                            item._id === product._id ? { ...item, qty: item.qty + 1 } : item
-                        )
-                    });
-                } else {
-                    set({ cartItems: [...cart, { ...product, qty: 1 }] });
+                try {
+                    // Lọc mảng chỉ lấy dữ liệu cần thiết để gửi lên Backend
+                    const itemsToSync = get().cartItems.map(item => ({
+                        _id: item._id,
+                        qty: item.qty
+                    }));
+                    await api.post('/cart', { cartItems: itemsToSync });
+                } catch (error) {
+                    console.error('Lỗi đồng bộ giỏ hàng ngầm:', error);
                 }
             },
 
-            // TÍNH NĂNG MỚI: Xóa sản phẩm khỏi giỏ
+            // --- GỌI KHI VỪA LOGIN XONG (SMART MERGE) ---
+            syncOnLogin: async () => {
+                try {
+                    const currentLocalItems = get().cartItems.map(item => ({
+                        _id: item._id,
+                        qty: item.qty
+                    }));
+                    // Backend sẽ xử lý gộp và trả về mảng giỏ hàng chuẩn
+                    const { data } = await api.post('/cart', { cartItems: currentLocalItems });
+                    set({ cartItems: data.data });
+                } catch (error) {
+                    console.error('Lỗi đồng bộ giỏ hàng khi login:', error);
+                }
+            },
+
+            addToCart: (product, qty = 1) => {
+                const currentItems = get().cartItems;
+                const existingItem = currentItems.find(item => item._id === product._id);
+
+                if (existingItem) {
+                    if (existingItem.qty + qty > product.countInStock) {
+                        return toast.error(`Rất tiếc, kho chỉ còn ${product.countInStock} sản phẩm`);
+                    }
+                    set({
+                        cartItems: currentItems.map(item =>
+                            item._id === product._id ? { ...item, qty: item.qty + qty } : item
+                        )
+                    });
+                } else {
+                    if (qty > product.countInStock) {
+                        return toast.error('Số lượng vượt quá tồn kho');
+                    }
+                    set({ cartItems: [...currentItems, { ...product, qty }] });
+                }
+
+                toast.success('Đã thêm vào giỏ hàng');
+                get()._syncToDb();
+            },
+
             removeFromCart: (productId) => {
                 set({
                     cartItems: get().cartItems.filter(item => item._id !== productId)
                 });
+                toast.success('Đã xóa sản phẩm khỏi giỏ');
+                get()._syncToDb();
             },
 
-            // TÍNH NĂNG MỚI: Cập nhật số lượng khi khách bấm nút tăng/giảm
-            updateQuantity: (productId, newQty) => {
+            updateQuantity: (productId, qty) => {
+                const currentItems = get().cartItems;
+                const itemToUpdate = currentItems.find(item => item._id === productId);
+
+                if (!itemToUpdate) return;
+
+                let newQty = Number(qty);
+                // Chặn cứng logic nhập lố hoặc nhập số âm
+                if (newQty > itemToUpdate.countInStock) {
+                    toast.error(`Kho chỉ còn ${itemToUpdate.countInStock} sản phẩm`);
+                    newQty = itemToUpdate.countInStock;
+                } else if (newQty < 1) {
+                    newQty = 1;
+                }
+
                 set({
-                    cartItems: get().cartItems.map(item =>
-                        item._id === productId ? { ...item, qty: Number(newQty) } : item
+                    cartItems: currentItems.map(item =>
+                        item._id === productId ? { ...item, qty: newQty } : item
                     )
                 });
+                get()._syncToDb();
             },
 
-            getTotalItems: () => {
-                const cart = get().cartItems;
-                return cart.reduce((total, item) => total + item.qty, 0);
-            },
-
-            // 2. TÍNH NĂNG MỚI: Hàm lưu địa chỉ giao hàng
-            saveShippingAddress: (address) => {
-                set({ shippingAddress: address });
-            },
-
-            // 2. TÍNH NĂNG MỚI: Hàm lưu phương thức thanh toán
-            savePaymentMethod: (method) => {
-                set({ paymentMethod: method });
-            },
-
-            // TÍNH NĂNG MỚI: Xóa sạch giỏ hàng sau khi thanh toán xong
-            clearCartItems: () => {
+            clearCart: () => {
                 set({ cartItems: [] });
-            }
+                get()._syncToDb();
+            },
+
         }),
         {
-            name: 'nexus-cart-storage',
+            name: 'nexus-cart-store',
+            storage: createJSONStorage(() => localStorage),
         }
     )
 );
